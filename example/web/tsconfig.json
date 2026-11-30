@@ -1,0 +1,5 @@
+{
+	"extends": "$app/tsconfig",
+	"include": ["src", "*"],
+	"exclude": ["src/service-worker", "src/lib/sdk/*.js", "src/lib/sdk/node.ts"]
+}

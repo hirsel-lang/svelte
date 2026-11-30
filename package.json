@@ -1,0 +1,21 @@
+{
+	"name": "hirsel-svelte-workspace",
+	"private": true,
+	"type": "module",
+	"workspaces": [
+		"packages/hirsel-svelte",
+		"example/web",
+		"example/e2e"
+	],
+	"scripts": {
+		"build": "npm run build -w @hirsel/svelte && npm run build -w signaldesk-web",
+		"check": "npm run check -w @hirsel/svelte && npm run check -w signaldesk-web",
+		"test": "npm test -w @hirsel/svelte",
+		"e2e": "npm test -w signaldesk-e2e"
+	},
+	"overrides": {
+		"runed": {
+			"@sveltejs/kit": "3.2.0"
+		}
+	}
+}
