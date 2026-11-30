@@ -1,0 +1,14 @@
+node_modules/
+dist/
+build/
+.svelte-kit/
+example/web/src/lib/sdk/
+example/.data/*
+!example/.data/.gitkeep
+example/.hirsel/
+example/.hirsel-core/
+example/.hirsel-dev/
+test-results/
+playwright-report/
+*.log
+.DS_Store

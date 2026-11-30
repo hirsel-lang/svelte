@@ -1,0 +1,49 @@
+{
+	"name": "@hirsel/svelte",
+	"version": "0.1.0",
+	"description": "Svelte 5 runes for Hirsel Places: connection status, live subscriptions, optimistic calls, event feeds and room presence.",
+	"license": "MIT",
+	"type": "module",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/hirsel-lang/svelte.git",
+		"directory": "packages/hirsel-svelte"
+	},
+	"keywords": [
+		"hirsel",
+		"svelte",
+		"runes",
+		"realtime"
+	],
+	"sideEffects": false,
+	"files": [
+		"dist",
+		"!dist/**/*.test.*"
+	],
+	"svelte": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"svelte": "./dist/index.js",
+			"default": "./dist/index.js"
+		}
+	},
+	"scripts": {
+		"build": "svelte-package --input src --output dist",
+		"check": "tsc --noEmit -p tsconfig.json",
+		"test": "vitest run"
+	},
+	"peerDependencies": {
+		"svelte": "^5.29.0"
+	},
+	"devDependencies": {
+		"@sveltejs/package": "3.0.2",
+		"@sveltejs/vite-plugin-svelte": "7.3.1",
+		"happy-dom": "21.0.4",
+		"svelte": "5.59.2",
+		"typescript": "6.0.3",
+		"vite": "8.3.8",
+		"vitest": "4.1.12"
+	}
+}
