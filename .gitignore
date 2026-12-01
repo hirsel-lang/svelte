@@ -3,6 +3,7 @@ dist/
 build/
 .svelte-kit/
 example/web/src/lib/sdk/
+example/web/src/lib/notes/
 example/.data/*
 !example/.data/.gitkeep
 example/.hirsel/

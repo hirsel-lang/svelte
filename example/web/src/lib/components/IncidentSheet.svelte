@@ -15,6 +15,7 @@
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import ConfirmRemove from './ConfirmRemove.svelte';
 	import IncidentDialog from './IncidentDialog.svelte';
+	import IncidentNotes from './IncidentNotes.svelte';
 	import PeerAvatar from './PeerAvatar.svelte';
 	import SeverityBadge from './SeverityBadge.svelte';
 	import StatusMenu from './StatusMenu.svelte';
@@ -22,6 +23,7 @@
 	import { report } from '#lib/desk/notify.js';
 	import { ago, SEVERITIES, severityHint, severityLabel, stamp, type Severity } from '#lib/desk/model.js';
 	import { now } from '#lib/desk/now.svelte.js';
+	import { notesCompute } from '#lib/desk/notes.js';
 
 	let { id, onClose }: { id: bigint; onClose: () => void } = $props();
 	const board = useBoard();
@@ -158,6 +160,17 @@
 					{:else}
 						<p class="text-sm text-muted-foreground italic">No summary yet.</p>
 					{/if}
+				</section>
+
+				<section class="grid gap-2">
+					<h3 class="text-sm font-semibold">Notes</h3>
+					{#await notesCompute}
+						<Skeleton class="h-8 w-full" />
+					{:then compute}
+						{#key id}
+							<IncidentNotes {compute} />
+						{/key}
+					{/await}
 				</section>
 			</div>
 

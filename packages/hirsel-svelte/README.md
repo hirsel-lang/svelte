@@ -2,8 +2,9 @@
 
 Svelte 5 runes for [Hirsel](https://hirsel.ai) Places. It wraps the TypeScript client that
 `hirsel sdk ts` generates for your Place and turns its connection, subscriptions, calls, event
-feeds and rooms into reactive state. Each subscription opens when something reads it and closes
-when nothing does.
+feeds and rooms into reactive state, and does the same for the stateful compute machines that
+`hirsel sdk ts --target wasm32-unknown-unknown` generates. Each subscription opens when something
+reads it and closes when nothing does.
 
 - Built on `createSubscriber` and `$state.raw`. Rows stay the SDK's frozen values, so `bigint`
   keys, `ReadonlyMap` and `Uint8Array` pass through untouched.
@@ -103,6 +104,35 @@ room.peers;                        // ReadonlyMap<seat, { caller, state }>, reac
 room.self;                         // this tab's seat
 room.send(message, to);
 ```
+
+## Compute machines: `machine`
+
+A Wasm32 compute artifact that names a state type (`compute_state` in `hirsel.hcfg`) opens
+**machines**: one instance holding one state between calls. `hirsel sdk ts . --target
+wasm32-unknown-unknown --output src/lib/compute` generates the typed binding.
+
+```ts
+import { load } from '$lib/compute/index.js';
+const compute = await load(await fetch(computeUrl));         // compile once
+
+const limits = { bytes: 1n << 20n, steps: 1_000_000n };
+const doc = machine(() => compute.open.notes.open(lines, limits));
+const win = $derived(doc.view((m) => m.view.notes.window(from, 20n, limits)));
+doc.step((m) => m.step.notes.apply({ tag: 'Remove', value: 3n }, limits));   // every view re-reads
+```
+
+The machine opens when an effect or template first reads it and closes (`machine.close()`) 80 ms
+after the last reader goes away (`machine(open, { graceMs })`). A reader that comes back inside
+that window keeps the same state. Its state changes only through `doc.step(m => …)`, which bumps a
+`$state.raw` version when the step returns, whatever the outcome; on a machine that is not open
+it throws.
+
+`doc.current` says where it stands: `Closed` (nothing reads it), `Open` (with `machine`),
+`Unopened` (the open made no machine: `failure` is its `Failed`, `Refused` or `Stopped` outcome,
+or the open's own `{tag: 'Error'}` value) or `Retired` (a step failed, or a run stop or engine
+fault ended a call). `doc.view(read)` is `undefined` unless the machine is `Open`, so a retired
+machine never shows a stale view. Hosting a machine in a worker is the app's choice and needs
+nothing here.
 
 ## Cleanup
 
