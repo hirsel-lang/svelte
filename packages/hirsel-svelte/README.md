@@ -21,15 +21,17 @@ hirsel sdk ts . --output src/lib/sdk     # in your Hirsel package
 ```ts
 import { openPlace } from '@hirsel/svelte';
 import { Client } from '$lib/sdk/client.js';
-import { bind, identity, kind, want } from '$lib/sdk/entries.js';
+import { BrowserStorage } from '$lib/sdk/durable-browser.js';
+import { bind, identity, kind, stub, want } from '$lib/sdk/entries.js';
 import { Frame } from '$lib/sdk/frame.js';
-import { MemoryStorage } from '$lib/sdk/memory.js';
+import { signals } from '$lib/sdk/signals.js';
 
 const place = await openPlace({
   open: (hooks) =>
-    Client.open({ ...hooks, frame: Frame, wants: want, kinds: kind, identity,
-      storage: new MemoryStorage(), credential: async () => token }),
-  bind
+    Client.open({ ...hooks, frame: Frame, wants: want, kinds: kind, stubs: stub, identity,
+      storage: new BrowserStorage(hooks.database), credential: async () => token }),
+  bind,
+  signals: (client, api) => signals(client, { previews })
 });
 
 place.status;  // 'Connecting' | 'Ready' | 'Backoff' | … | 'Closed', reactive
@@ -38,55 +40,91 @@ await place.close();
 ```
 
 `openPlace` connects to `/hirsel` on the page's own origin (`ws:` from `http:`, `wss:` from
-`https:`); pass `url` to point elsewhere. It resolves once the session is **Ready**, because the
-generated client refuses calls before then. If the Place refuses the session (for example, an
-expired token), it rejects with the client's `ClientError`.
+`https:`); pass `url` to point elsewhere. It resolves once the client's local state is loaded
+(`whenOpen()`): the stored queue, images and stream records. It never waits for the network, so an
+offline page renders its restored images and takes transact calls, which are stored and sent once
+the Place answers. It rejects with the client's `ClientError` if storage cannot be loaded.
+
+`hooks.database` names one storage database per Place URL, so two Places on one page never share
+a queue or an image.
+
+### Two Places on one page: `placeContext`
+
+```ts
+// desk.ts
+export const [getDesk, setDesk] = placeContext<Client, Api>('desk');
+```
+
+Each `placeContext(name)` call makes its own context key, so a desk provider and a notes provider
+on one page never shadow each other. `getDesk()` throws when no desk Place is provided above.
 
 ## Live queries: `live`
 
 ```ts
-const board = live((changed, ended) =>
-  place.api.subscribeDecoded.incidents.board(undefined, () => changed(), ended));
+const board = live(place, () => place.api.subscribeDecoded.incidents.board(undefined));
 
 const rows = $derived(readyOr(board.read((s) => s.rows('incidents')), []));
 ```
 
-`board.current` is the open subscription; `board.read(view)` returns the SDK's `Access`
-(`Pending`, `Ready` or `Ended`); `board.ended` says why the Place ended it. Use `board.handle`
-outside reactive code, for example to stage an optimistic draft.
+Every `live` tracks its subscription through the Place's `signals` view, so registered previews
+show in it from the calling tick. `board.current` is the open subscription; `board.read(view)`
+returns the SDK's `Access` (`Pending`, `Ready` or `Ended`); `board.ended` says why the Place ended
+it. A restored image reads as `Ready` with `current()` false until the Place repairs it.
 
-## Calls and optimistic updates: `action`
+## Previews
+
+Register one synchronous preview per transact entry, keyed by its stub path, in the `signals` view
+you hand `openPlace`:
+
+```ts
+const previews = {
+  'incidents.triage': (args, projection, live) => {
+    const board = live(api.subscribeDecoded.incidents.board(undefined));
+    const entry = projection.get(board, 'incidents', args.id);
+    if (entry) projection.put(board, 'incidents', args.id, { ...entry, status: args.status });
+  }
+};
+```
+
+The SDK projects every unsettled intent of a registered entry, including one restored after a
+reload, and reconciles to the Place's rows when its Fate arrives. A refusal drops the preview with
+no adapter code. There is no projection per call.
+
+## Calls: `action`
 
 ```ts
 const triage = action(place.api.call.incidents.triage);
 
-const result = await triage.run({ ids: [id], change }, {
-  optimistic: (draft) => {
-    const sub = board.handle;
-    const entry = sub && draft.get(sub, 'incidents', id);
-    if (entry?.value.tag === 'Some') {
-      draft.put(sub, 'incidents', id, { ...entry, value: { tag: 'Some', value: { ...entry.value.value, status } } });
-    }
-  }
-});
-if (result.ok) result.value;           // the entry's Ok type
+const result = await triage.run({ id, status });
+if (result.ok) result.value;             // the entry's Ok type
 else if (result.refusal) result.refusal; // the entry's typed Error, e.g. Invalid(Field, text)
-else result.failure;                     // no result: refused session, fault, or unknown fate
+else if (result.unknown) result.unknown; // 'InDoubt' | 'LocallyUnknown': it may or may not have applied
+else result.failure;                     // no result: refused session, fault, or abandoned
 
 triage.busy;  // reactive in-flight flag
 triage.last;  // the last settled result
 ```
 
-The SDK applies an optimistic recipe to every open subscription at once, then reconciles to the
-Place's rows when the outcome arrives. A refusal rolls the preview back with no adapter code.
-`settle(outcome)` flattens an `Outcome<Result<T, E>>` the same way when you call the SDK
-directly.
+`settle(outcome)` flattens an `Outcome<Result<T, E>>` the same way when you call the SDK directly.
+
+## Outbox: `outbox`
+
+```ts
+const box = outbox(place);
+
+box.pending;            // unsettled intents in submission order, each with its phase
+box.failed;             // retained failures with their outcome, until acknowledged
+box.unknown;            // retained LocallyUnknown intents: they may or may not have applied
+await box.acknowledge(intent);   // deletes a retained intent from storage
+```
+
+Each intent carries `intent` (its id), `queue`, `order`, and `entry` and `args` as the generated
+bindings decode them.
 
 ## Event feeds: `eventFeed`
 
 ```ts
-const feed = eventFeed((handlers) =>
-  place.api.subscribeDecoded.activity.stream({ tag: 'All' }, handlers), 60);
+const feed = eventFeed(place, () => place.api.subscribeDecoded.activity.stream({ tag: 'All' }), 60);
 
 feed.entries; // newest first: { kind: 'event', key, version, order, payload } | { kind: 'gap', key, after }
 ```
@@ -97,7 +135,7 @@ entry, so the list never claims to be complete when it is not. `keep` bounds the
 ## Presence: `presence`
 
 ```ts
-const room = presence((handlers) => place.api.room.desk.presence(undefined, handlers));
+const room = presence(place, (handlers) => place.api.room.desk.presence(undefined, handlers));
 
 room.set({ name, viewing: id });   // remembered and re-announced if the room reopens
 room.peers;                        // ReadonlyMap<seat, { caller, state }>, reactive

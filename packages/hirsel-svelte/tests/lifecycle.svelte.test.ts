@@ -1,23 +1,41 @@
 import { flushSync } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import { live } from '../src/live.svelte.js';
+import { openPlace } from '../src/place.svelte.js';
 import { presence } from '../src/presence.svelte.js';
-import type { LiveRoomLike, RoomHandlersLike, RoomPeer } from '../src/types.js';
+import type { LiveRoomLike, RoomHandlersLike, RoomPeer, SignalsLike } from '../src/types.js';
+import { database, offlineClient } from './fake-client.js';
+
+// A Place over the offline stand-in whose view forwards each change to the tracked handle.
+const changes = new Map<number, () => void>();
+const view: SignalsLike = {
+	track: (sub, receive) => {
+		changes.set(sub.id, () => receive(sub, undefined));
+		return sub;
+	},
+	close: () => {}
+};
+const placeFor = () =>
+	openPlace({
+		open: async (hooks) => offlineClient(database(new Map(), hooks.database)),
+		bind: (client) => client,
+		signals: () => view
+	});
 
 // A stand-in for an SDK subscription that records its lifecycle.
 function fakeSub() {
-	const log = { opened: 0, closed: 0, changed: () => {} };
-	const open = (changed: () => void) => {
+	const log = { opened: 0, closed: 0 };
+	const open = () => {
 		log.opened += 1;
-		log.changed = changed;
 		let rows = ['a'];
 		return {
+			id: 7,
 			unsubscribe: () => void (log.closed += 1),
 			current: () => true,
 			rows: () => ({ tag: 'Ready' as const, value: rows }),
 			push: (row: string) => {
 				rows = [...rows, row];
-				changed();
+				changes.get(7)?.();
 			}
 		};
 	};
@@ -27,7 +45,7 @@ function fakeSub() {
 describe('live subscriptions', () => {
 	it('open once for every reader and close when the last reader goes away', async () => {
 		const { log, open } = fakeSub();
-		const board = live(open);
+		const board = live(await placeFor(), open);
 		const seen: number[] = [];
 		const stop = $effect.root(() => {
 			$effect(() => {
@@ -55,9 +73,10 @@ describe('presence', () => {
 		const sets: (string | undefined)[] = [];
 		let left = 0;
 		let handlers: RoomHandlersLike<string, never> = {};
-		const room = presence<string, never>((h) => {
+		const room = presence<string, never>(await placeFor(), (h) => {
 			handlers = h;
 			const handle: LiveRoomLike<string, never> = {
+				id: 9,
 				self: undefined,
 				peers: () => new Map(),
 				set: (state) => void sets.push(state),

@@ -1,4 +1,27 @@
-export { openPlace, socketUrl, Place, type ClientLike, type OpenHooks, type PlaceSpec } from './place.svelte.js';
+export {
+	openPlace,
+	socketUrl,
+	databaseName,
+	Place,
+	type ClientLike,
+	type OpenHooks,
+	type PlaceSpec
+} from './place.svelte.js';
+export { placeContext } from './context.js';
+export { outbox, Outbox } from './outbox.svelte.js';
+export {
+	readOutbox,
+	OutboxStore,
+	type FailedIntent,
+	type IntentPhaseLike,
+	type OutboxClient,
+	type OutboxIntent,
+	type OutboxSnapshot,
+	type PendingIntent,
+	type RetainedOutcome,
+	type RetainedRunner,
+	type StoredIntentLike
+} from './outbox.js';
 export { live, readyOr, Live } from './live.svelte.js';
 export {
 	machine,

@@ -5,11 +5,12 @@
 	"imports": {
 		"#lib": "./src/lib",
 		"#lib/*": "./src/lib/*",
-		"#sdk/*": "./src/lib/sdk/*",
-		"#notes/*": "./src/lib/notes/*"
+		"#sdk/*": "./src/lib/hirsel/desk/*",
+		"#client/*": "./src/lib/hirsel/client/*",
+		"#notes/*": "./src/lib/hirsel/notes/*"
 	},
 	"scripts": {
-		"sdk": "cd .. && hirsel sdk ts . --output web/src/lib/sdk && cd ../notes && hirsel sdk ts . --target wasm32-unknown-unknown --output ../example/web/src/lib/notes",
+		"sdk": "cd .. && hirsel sdk ts . --output web/src/lib/hirsel/desk && cd ../notes && hirsel sdk ts . --target wasm32-unknown-unknown --output ../example/web/src/lib/hirsel/notes",
 		"dev": "vite dev",
 		"build": "vite build",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"

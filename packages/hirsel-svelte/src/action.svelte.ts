@@ -6,9 +6,8 @@ type OutcomeOf<F extends Call> = Awaited<ReturnType<F>>;
 
 /**
  * A transact or granted call with its in-flight count and last result as reactive state.
- * Pass the SDK's `optimistic` recipe through `run` for an L3 preview: the SDK applies it to
- * the subscriptions at once and reconciles to the Place's rows when the outcome arrives,
- * so a refusal rolls the preview back with no adapter code.
+ * Previews are registered once per entry with the SDK's `signals(client, {previews})`; a stored
+ * intent is projected from the calling tick and again after a reload, until its Fate.
  */
 export class Action<F extends Call> {
 	pending = $state(0);

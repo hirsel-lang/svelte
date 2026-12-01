@@ -1,4 +1,5 @@
 import { createSubscriber } from 'svelte/reactivity';
+import type { ClientLike, Place } from './place.svelte.js';
 import type { LiveRoomLike, RoomHandlersLike, RoomPeer, SubscriptionEnd } from './types.js';
 
 /**
@@ -14,6 +15,7 @@ export class Presence<S, M> {
 	#state: S | undefined;
 
 	constructor(
+		place: Place<ClientLike, unknown>,
 		open: (handlers: RoomHandlersLike<S, M>) => LiveRoomLike<S, M>,
 		onMessage?: (from: number, message: M, direct: boolean) => void
 	) {
@@ -28,15 +30,18 @@ export class Presence<S, M> {
 					this.#self = self;
 					update();
 				},
-				onMessage,
-				onEnd: (reason) => {
+				onMessage
+			});
+			this.#room = room;
+			const stop = place.route(room.id, {
+				ended: (reason) => {
 					this.#ended = reason;
 					update();
 				}
 			});
-			this.#room = room;
 			if (this.#state !== undefined) room.set(this.#state);
 			return () => {
+				stop();
 				if (this.#room === room) this.#room = undefined;
 				this.#peers = new Map();
 				this.#self = undefined;
@@ -70,9 +75,12 @@ export class Presence<S, M> {
 	}
 }
 
+/** `presence(place, (handlers) => place.api.room.desk.presence(undefined, handlers))`. */
 export function presence<S, M>(
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	place: Place<any, any>,
 	open: (handlers: RoomHandlersLike<S, M>) => LiveRoomLike<S, M>,
 	onMessage?: (from: number, message: M, direct: boolean) => void
 ): Presence<S, M> {
-	return new Presence(open, onMessage);
+	return new Presence(place, open, onMessage);
 }

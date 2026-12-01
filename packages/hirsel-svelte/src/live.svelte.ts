@@ -1,25 +1,31 @@
 import { createSubscriber } from 'svelte/reactivity';
+import type { ClientLike, Place } from './place.svelte.js';
 import type { Access, SubscriptionEnd, SubscriptionLike } from './types.js';
 
 /**
  * A Place subscription that opens when an effect or template first reads it and closes
- * when the last reader goes away. Rows stay the SDK's frozen values (`$state.raw`), so
- * bigint keys, ReadonlyMap and Uint8Array pass through untouched.
+ * when the last reader goes away. It reads through the Place's SDK view, so registered
+ * previews show in it. Rows stay the SDK's frozen values (`$state.raw`), so bigint keys,
+ * ReadonlyMap and Uint8Array pass through untouched.
  */
 export class Live<S extends SubscriptionLike> {
 	#subscribe: () => void;
 	#handle: S | undefined;
 	#ended: SubscriptionEnd | undefined = $state.raw(undefined);
 
-	constructor(open: (changed: () => void, ended: (reason: SubscriptionEnd) => void) => S) {
+	constructor(place: Place<ClientLike, unknown>, open: () => S) {
 		this.#subscribe = createSubscriber((update) => {
 			this.#ended = undefined;
-			const sub = open(update, (reason) => {
-				this.#ended = reason;
-				update();
-			});
+			const sub = place.view.track(open(), () => update()) as S;
 			this.#handle = sub;
+			const stop = place.route(sub.id, {
+				ended: (reason) => {
+					this.#ended = reason;
+					update();
+				}
+			});
 			return () => {
+				stop();
 				if (this.#handle === sub) this.#handle = undefined;
 				sub.unsubscribe();
 			};
@@ -32,7 +38,7 @@ export class Live<S extends SubscriptionLike> {
 		return this.#handle;
 	}
 
-	/** The open subscription without tracking it, for event handlers and optimistic drafts. */
+	/** The open subscription without tracking it, for event handlers. */
 	get handle(): S | undefined {
 		return this.#handle;
 	}
@@ -50,10 +56,10 @@ export class Live<S extends SubscriptionLike> {
 	}
 }
 
-export function live<S extends SubscriptionLike>(
-	open: (changed: () => void, ended: (reason: SubscriptionEnd) => void) => S
-): Live<S> {
-	return new Live(open);
+/** `live(place, () => place.api.subscribeDecoded.incidents.board(undefined))`. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function live<S extends SubscriptionLike>(place: Place<any, any>, open: () => S): Live<S> {
+	return new Live(place, open);
 }
 
 /** The value of a Ready access, or `fallback` while it is Pending or Ended. */

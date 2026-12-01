@@ -1,7 +1,7 @@
 {
 	"name": "@hirsel/svelte",
 	"version": "0.1.0",
-	"description": "Svelte 5 runes for Hirsel Places: connection status, live subscriptions, optimistic calls, event feeds and room presence.",
+	"description": "Svelte 5 runes for Hirsel Places: connection status, live subscriptions, calls, an outbox, event feeds and room presence.",
 	"license": "MIT",
 	"type": "module",
 	"repository": {

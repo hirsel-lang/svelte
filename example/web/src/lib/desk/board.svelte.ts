@@ -1,7 +1,6 @@
 // The live desk for one signed-in operator: the board query, the activity feed, the
 // presence room and every write, all over the operator's own Place connection.
 import { action, eventFeed, live, presence, readyOr } from '@hirsel/svelte';
-import type { Draft as Preview } from '#sdk/client.js';
 import type { DeskPlace } from './place.js';
 import {
 	whoIs,
@@ -76,15 +75,13 @@ export class Board {
 		readonly role: Role
 	) {
 		const api = place.api;
-		this.board = live((changed, ended) =>
-			api.subscribeDecoded.incidents.board(undefined, () => changed(), ended)
-		);
+		this.board = live(place, () => api.subscribeDecoded.incidents.board(undefined));
 		this.feed = eventFeed<Activity>(
-			(handlers) =>
-				api.subscribeDecoded.activity.stream({ tag: role === 'Admin' ? 'All' : 'Public' }, handlers),
+			place,
+			() => api.subscribeDecoded.activity.stream({ tag: role === 'Admin' ? 'All' : 'Public' }),
 			60
 		);
-		this.room = presence<PresenceState, Nudge>((handlers) =>
+		this.room = presence<PresenceState, Nudge>(place, (handlers) =>
 			api.room.desk.presence(undefined, handlers)
 		);
 		this.create = action(api.call.incidents.create);
@@ -103,45 +100,9 @@ export class Board {
 		this.room.set({ viewing: id ?? 0n });
 	}
 
-	/**
-	 * An optimistic recipe: shows `update` applied to each listed row at once. The SDK drops
-	 * the preview when the Place answers, so a refusal restores the Place's own rows.
-	 */
-	#preview(ids: readonly bigint[], update: (row: IncidentRow) => IncidentRow | null) {
-		return (draft: Preview) => {
-			const sub = this.board.handle;
-			if (!sub) return;
-			// An incident lives in exactly one of the two slots; each is spelled out so the
-			// generated row type for that slot checks the write.
-			for (const id of ids) {
-				const open = draft.get(sub, 'incidents', id);
-				if (open?.value.tag === 'Some') {
-					const next = update(open.value.value);
-					if (next === null) draft.delete(sub, 'incidents', id);
-					else draft.put(sub, 'incidents', id, { ...open, value: { tag: 'Some', value: next } });
-				}
-				const hidden = draft.get(sub, 'restricted', id);
-				if (hidden?.value.tag === 'Some') {
-					const next = update(hidden.value.value);
-					if (next === null) draft.delete(sub, 'restricted', id);
-					else draft.put(sub, 'restricted', id, { ...hidden, value: { tag: 'Some', value: next } });
-				}
-			}
-		};
-	}
-
+	// A triage or removal shows on the board at once through the previews in `previews.ts`.
 	#change(ids: readonly bigint[], change: Change) {
-		const update = (row: IncidentRow): IncidentRow => {
-			switch (change.tag) {
-				case 'MoveTo':
-					return { ...row, status: change.value };
-				case 'Rate':
-					return { ...row, severity: change.value };
-				case 'AssignTo':
-					return { ...row, assignee: change.value };
-			}
-		};
-		return this.triage.run({ ids: [...ids], change }, { optimistic: this.#preview(ids, update) });
+		return this.triage.run({ ids: [...ids], change });
 	}
 
 	move(ids: readonly bigint[], status: Status['tag']) {
@@ -157,7 +118,7 @@ export class Board {
 	}
 
 	discard(ids: readonly bigint[]) {
-		return this.remove.run({ ids: [...ids] }, { optimistic: this.#preview(ids, () => null) });
+		return this.remove.run({ ids: [...ids] });
 	}
 
 	open(draft: Draft) {

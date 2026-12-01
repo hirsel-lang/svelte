@@ -4,10 +4,10 @@ import type { Settled } from '@hirsel/svelte';
 import { toast } from 'svelte-sonner';
 import { refusalText, type Refusal } from './model.js';
 
+/** A call whose outcome is unknown: it may or may not have applied. */
+export const unknownText = 'The connection dropped before the Place answered; the change may not have applied.';
+
 export function failureText(failure: string): string {
-	if (failure === 'InDoubt' || failure === 'LocallyUnknown') {
-		return 'The connection dropped before the Place answered; the change may not have applied.';
-	}
 	if (failure === 'Abandoned') return 'The call was abandoned before it reached the Place.';
 	if (failure === 'Connecting' || failure === 'Backoff') {
 		return 'Not connected to the Place right now. Try again once the status shows Live.';
@@ -24,6 +24,7 @@ export function report<T>(
 		if (success) toast.success(success);
 		return true;
 	}
-	toast.error(settled.refusal ? refusalText(settled.refusal) : failureText(settled.failure));
+	if (settled.unknown) toast.warning(unknownText);
+	else toast.error(settled.refusal ? refusalText(settled.refusal) : failureText(settled.failure));
 	return false;
 }

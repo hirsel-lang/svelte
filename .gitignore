@@ -2,12 +2,12 @@ node_modules/
 dist/
 build/
 .svelte-kit/
-example/web/src/lib/sdk/
-example/web/src/lib/notes/
+example/web/src/lib/hirsel/
 example/.data/*
 !example/.data/.gitkeep
 example/.hirsel/
 example/.hirsel-core/
+notes/.hirsel-core/
 example/.hirsel-dev/
 test-results/
 playwright-report/

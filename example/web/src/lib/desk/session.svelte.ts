@@ -49,7 +49,8 @@ class Desk {
 			});
 			const result = settle(outcome);
 			if (!result.ok) {
-				return result.refusal ? signInErrorText[result.refusal.tag] : `Sign-in failed (${result.failure}).`;
+				if (result.refusal) return signInErrorText[result.refusal.tag];
+				return `Sign-in failed (${result.unknown ?? result.failure}).`;
 			}
 			const signed = result.value;
 			this.session = {

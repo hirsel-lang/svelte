@@ -1,6 +1,7 @@
 import { createSubscriber } from 'svelte/reactivity';
 import { foldEvent, foldGap, type FeedEntry } from './feed.js';
-import type { EventHandlersLike, SubscriptionEnd, SubscriptionLike } from './types.js';
+import type { ClientLike, Place } from './place.svelte.js';
+import type { Occurrence, SubscriptionEnd, SubscriptionLike } from './types.js';
 
 /**
  * A Place event feed as a newest-first list. Feeds deliver live and never replay, so a
@@ -13,27 +14,32 @@ export class EventFeed<P> {
 	#ended: SubscriptionEnd | undefined = $state.raw(undefined);
 
 	constructor(
-		open: (handlers: Required<EventHandlersLike<P>>) => SubscriptionLike,
+		place: Place<ClientLike, unknown>,
+		open: () => SubscriptionLike,
 		private readonly keep = 100
 	) {
 		this.#subscribe = createSubscriber((update) => {
 			this.#ended = undefined;
-			const sub = open({
-				onEvent: (_sub, event) => {
-					this.#entries = foldEvent(this.#entries, event, this.keep);
+			const sub = open();
+			const stop = place.route(sub.id, {
+				event: (event) => {
+					this.#entries = foldEvent(this.#entries, event as Occurrence<P>, this.keep);
 					update();
 				},
-				onGap: (_sub, gap) => {
+				gap: (after) => {
 					this.#gaps += 1;
-					this.#entries = foldGap(this.#entries, gap, this.keep);
+					this.#entries = foldGap(this.#entries, { after }, this.keep);
 					update();
 				},
-				onEnd: (reason) => {
+				ended: (reason) => {
 					this.#ended = reason;
 					update();
 				}
 			});
-			return () => sub.unsubscribe();
+			return () => {
+				stop();
+				sub.unsubscribe();
+			};
 		});
 	}
 
@@ -59,9 +65,12 @@ export class EventFeed<P> {
 	}
 }
 
+/** `eventFeed(place, () => place.api.subscribeDecoded.activity.stream(topic), 60)`. */
 export function eventFeed<P>(
-	open: (handlers: Required<EventHandlersLike<P>>) => SubscriptionLike,
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	place: Place<any, any>,
+	open: () => SubscriptionLike,
 	keep?: number
 ): EventFeed<P> {
-	return new EventFeed(open, keep);
+	return new EventFeed(place, open, keep);
 }
