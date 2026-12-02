@@ -4,17 +4,15 @@
 
 	let { status }: { status: ConnectionState } = $props();
 
-	const label = $derived(
-		status === 'Ready'
-			? 'Live'
-			: status === 'Connecting'
-				? 'Connecting'
-				: status === 'Backoff'
-					? 'Reconnecting'
-					: status === 'Closed'
-						? 'Offline'
-						: 'Disconnected'
-	);
+	const labels: Partial<Record<ConnectionState, string>> = {
+		Ready: 'Live',
+		Connecting: 'Connecting',
+		Backoff: 'Reconnecting',
+		Behind: 'Replica behind',
+		BookmarkReset: 'Bookmark reset required',
+		Closed: 'Offline'
+	};
+	const label = $derived(labels[status] ?? 'Disconnected');
 	const live = $derived(status === 'Ready');
 	const waiting = $derived(status === 'Connecting' || status === 'Backoff');
 </script>
