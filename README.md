@@ -130,7 +130,8 @@ and Store. It covers live create, edit and delete, a refused field, an optimisti
 Place refuses and rolls back, presence in both tabs, a dropped socket and the feed's gap marker,
 Viewer row filtering and write refusal, deep-link reload, the theme, notes edited through the
 compute machine, and zero console errors.
-Set `SIGNALDESK_URL` to test another address, and `SHOTS_DIR` to also save screenshots.
+Set `SIGNALDESK_URL` to test another address. `SHOTS_DIR=/tmp/shots npm run shots` in
+`example/e2e` saves review screenshots of the same Place.
 
 ## License
 
