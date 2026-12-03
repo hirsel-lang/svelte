@@ -24,7 +24,7 @@
 	// signing key) ends the session; the sign-in screen says why.
 	$effect(() => {
 		const status = place.status;
-		if (status === 'ConnectDenied' || status === 'Unbound' || status === 'CredentialNeeded') {
+		if (status === 'ConnectDenied' || status === 'Unbound' || status === 'CredentialNeeded' || status === 'BindingRevoked') {
 			void desk.signOut('Your session ended: the Place no longer accepts its token. Sign in again.');
 		}
 	});

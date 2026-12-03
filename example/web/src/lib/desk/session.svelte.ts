@@ -1,6 +1,6 @@
 // Who is signed in, and the Place connection that carries their credential.
 import { settle } from '@hirsel/svelte';
-import { connect, guestCredential, type DeskPlace } from './place.js';
+import { connect, type DeskPlace } from './place.js';
 import { signInErrorText, type Role } from './model.js';
 
 const KEY = 'signaldesk.session';
@@ -38,9 +38,9 @@ class Desk {
 	notice: string | null = $state(null);
 	#opening: Promise<void> | null = null;
 
-	/** Signs in through a short-lived guest connection, then opens the operator's own. */
+	/** Signs in through a short-lived anonymous connection, then opens the operator's own. */
 	async signIn(operator: string, role: Role, passcode: string): Promise<string | null> {
-		const guest = await connect(guestCredential());
+		const guest = await connect();
 		try {
 			const outcome = await guest.api.call.auth.sign_in({
 				operator,
@@ -80,7 +80,7 @@ class Desk {
 				(error: unknown) => {
 					const code = error instanceof Error ? error.message : '';
 					return this.signOut(
-						code === 'ConnectDenied' || code === 'Unbound' || code === 'CredentialNeeded'
+						code === 'ConnectDenied' || code === 'Unbound' || code === 'CredentialNeeded' || code === 'BindingRevoked'
 							? 'Your session ended: the Place no longer accepts its token. Sign in again.'
 							: `Could not reach the Place${code ? ` (${code})` : ''}. Sign in again when it is back.`
 					);

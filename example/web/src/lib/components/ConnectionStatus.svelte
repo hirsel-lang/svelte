@@ -10,6 +10,7 @@
 		Backoff: 'Reconnecting',
 		Behind: 'Replica behind',
 		BookmarkReset: 'Bookmark reset required',
+		Incompatible: 'Incompatible',
 		Closed: 'Offline'
 	};
 	const label = $derived(labels[status] ?? 'Disconnected');

@@ -25,7 +25,8 @@ export interface ClientLike extends OutboxClient {
 	/** Resolves once the stored queue, images and stream records are loaded. It never waits for a connection. */
 	whenOpen(): Promise<void>;
 	readonly state: ConnectionState;
-	observeState(listener: (state: ConnectionState) => void): () => void;
+	readonly lastCloseCode?: number;
+	observeState(listener: (state: ConnectionState, lastCloseCode?: number) => void): () => void;
 }
 
 export interface PlaceSpec<C extends ClientLike, Api> {
@@ -65,6 +66,7 @@ export function databaseName(socket: string): string {
 /** One open connection to a Place, with its live status. */
 export class Place<C extends ClientLike, Api> {
 	status: ConnectionState = $state('Connecting');
+	lastCloseCode: number | undefined = $state(undefined);
 	#client: C | undefined;
 	#api: Api | undefined;
 	#view: SignalsLike | undefined;
@@ -144,9 +146,13 @@ export class Place<C extends ClientLike, Api> {
 		this.#api = api;
 		this.#view = view;
 		this.status = client.state;
+		this.lastCloseCode = client.lastCloseCode;
 		this.#stops.push(
-			client.observeState((state) => {
-				if (!this.#closed) this.status = state;
+			client.observeState((state, code) => {
+				if (!this.#closed) {
+					this.status = state;
+					this.lastCloseCode = code ?? client.lastCloseCode;
+				}
 			}),
 			client.observe((unit) => this.#publish(unit))
 		);
