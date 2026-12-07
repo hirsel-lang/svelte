@@ -21,6 +21,10 @@ function lines(initial: string[]) {
 				fail: () => {
 					retired = true;
 					return { tag: 'Failed' as const, causes: [{ kind: 'Division', site: 1 }] };
+				},
+				stop: (reason: 'HostMemory' | 'Null') => {
+					retired = true;
+					return { tag: 'Stopped' as const, reason };
 				}
 			}
 		},
@@ -121,5 +125,36 @@ describe('compute machines', () => {
 		expect(opened.length).toBe(2);
 		third();
 		vi.useRealTimers();
+	});
+
+	it('surface Stopped outcomes (HostMemory and Null) on open and step', () => {
+		for (const reason of ['HostMemory', 'Null'] as const) {
+			const unopened = machine<ReturnType<typeof lines>>(() => ({ tag: 'Stopped' as const, reason }));
+			let uState = unopened.current;
+			const stopU = $effect.root(() => {
+				$effect(() => void (uState = unopened.current));
+			});
+			flushSync();
+			expect(uState.tag).toBe('Unopened');
+			if (uState.tag === 'Unopened') {
+				expect(uState.failure).toEqual({ tag: 'Stopped', reason });
+			}
+			stopU();
+
+			const { open } = opener();
+			const doc = machine(open);
+			let sState = doc.current;
+			const stopS = $effect.root(() => {
+				$effect(() => void (sState = doc.current));
+			});
+			flushSync();
+			doc.step((m) => m.step.notes.stop(reason));
+			flushSync();
+			expect(sState.tag).toBe('Retired');
+			if (sState.tag === 'Retired') {
+				expect(sState.failure).toEqual({ tag: 'Stopped', reason });
+			}
+			stopS();
+		}
 	});
 });
