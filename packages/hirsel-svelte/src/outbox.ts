@@ -28,8 +28,8 @@ export interface StoredIntentLike {
 /** What the outbox needs from a generated client. */
 export interface OutboxClient {
 	pending(access: 'arguments'): StoredIntentLike[];
-	/** The entry's stub path and decoded arguments, or undefined when the bindings do not name it. */
-	decodeIntent(intent: Pick<StoredIntentLike, 'entry' | 'arguments'>): { path: string; args: unknown } | undefined;
+	/** The entry's export key and decoded arguments, or undefined when the bindings do not name it. */
+	decodeIntent(intent: Pick<StoredIntentLike, 'entry' | 'arguments'>): { key: string; args: unknown } | undefined;
 	observeIntents(listener: () => void): () => void;
 	observe(listener: (unit: PublicationLike) => void): () => void;
 	observeState(listener: () => void): () => void;
@@ -76,7 +76,7 @@ function intentId(bytes: Uint8Array): bigint {
 export function readOutbox(client: Pick<OutboxClient, 'pending' | 'decodeIntent'>): OutboxSnapshot {
 	const pending: PendingIntent[] = [], failed: FailedIntent[] = [], unknown: OutboxIntent[] = [];
 	for (const stored of client.pending('arguments')) {
-		let decoded: { path: string; args: unknown } | undefined;
+		let decoded: { key: string; args: unknown } | undefined;
 		try {
 			decoded = client.decodeIntent(stored);
 		} catch {
@@ -86,7 +86,7 @@ export function readOutbox(client: Pick<OutboxClient, 'pending' | 'decodeIntent'
 			intent: intentId(stored.intent),
 			queue: utf8.decode(stored.queue),
 			order: stored.order,
-			entry: decoded?.path,
+			entry: decoded?.key,
 			args: decoded?.args
 		};
 		const { phase } = stored;

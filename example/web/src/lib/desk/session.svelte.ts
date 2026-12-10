@@ -42,7 +42,7 @@ class Desk {
 	async signIn(operator: string, role: Role, passcode: string): Promise<string | null> {
 		const guest = await connect();
 		try {
-			const outcome = await guest.api.call.auth.sign_in({
+			const outcome = await guest.api.call.modules.auth.entries.sign_in({
 				operator,
 				role: { tag: role },
 				passcode

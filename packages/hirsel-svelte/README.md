@@ -61,7 +61,7 @@ on one page never shadow each other. `getDesk()` throws when no desk Place is pr
 ## Live queries: `live`
 
 ```ts
-const board = live(place, () => place.api.subscribeDecoded.incidents.board(undefined));
+const board = live(place, () => place.api.subscribeDecoded.modules.incidents.entries.board(undefined));
 
 const rows = $derived(readyOr(board.read((s) => s.rows('incidents')), []));
 ```
@@ -78,8 +78,8 @@ you hand `openPlace`:
 
 ```ts
 const previews = {
-  'incidents.triage': (args, projection, live) => {
-    const board = live(api.subscribeDecoded.incidents.board(undefined));
+  'incidents/triage': (args, projection, live) => {
+    const board = live(api.subscribeDecoded.modules.incidents.entries.board(undefined));
     const entry = projection.get(board, 'incidents', args.id);
     if (entry) projection.put(board, 'incidents', args.id, { ...entry, status: args.status });
   }
@@ -93,7 +93,7 @@ no adapter code. There is no projection per call.
 ## Calls: `action`
 
 ```ts
-const triage = action(place.api.call.incidents.triage);
+const triage = action(place.api.call.modules.incidents.entries.triage);
 
 const result = await triage.run({ id, status });
 if (result.ok) result.value;             // the entry's Ok type
@@ -124,7 +124,7 @@ bindings decode them.
 ## Event feeds: `eventFeed`
 
 ```ts
-const feed = eventFeed(place, () => place.api.subscribeDecoded.activity.stream({ tag: 'All' }), 60);
+const feed = eventFeed(place, () => place.api.subscribeDecoded.modules.activity.entries.stream({ tag: 'All' }), 60);
 
 feed.entries; // newest first: { kind: 'event', key, version, order, payload } | { kind: 'gap', key, after }
 ```
@@ -135,7 +135,7 @@ entry, so the list never claims to be complete when it is not. `keep` bounds the
 ## Presence: `presence`
 
 ```ts
-const room = presence(place, (handlers) => place.api.room.desk.presence(undefined, handlers));
+const room = presence(place, (handlers) => place.api.room.modules.desk.entries.presence(undefined, handlers));
 
 room.set({ name, viewing: id });   // remembered and re-announced if the room reopens
 room.peers;                        // ReadonlyMap<seat, { caller, state }>, reactive
@@ -154,9 +154,9 @@ import { load } from '$lib/compute/index.js';
 const compute = await load(await fetch(computeUrl));         // compile once
 
 const limits = { bytes: 1n << 20n, steps: 1_000_000n };
-const doc = machine(() => compute.open.notes.open(lines, limits));
-const win = $derived(doc.view((m) => m.view.notes.window(from, 20n, limits)));
-doc.step((m) => m.step.notes.apply({ tag: 'Remove', value: 3n }, limits));   // every view re-reads
+const doc = machine(() => compute.open.modules.notes.entries.open(lines, limits));
+const win = $derived(doc.view((m) => m.view.modules.notes.entries.window(from, 20n, limits)));
+doc.step((m) => m.step.modules.notes.entries.apply({ tag: 'Remove', value: 3n }, limits));   // every view re-reads
 ```
 
 The machine opens when an effect or template first reads it and closes (`machine.close()`) 80 ms

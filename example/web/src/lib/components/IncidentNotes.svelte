@@ -11,8 +11,8 @@
 	import { NOTE_LIMITS, NOTE_WINDOW } from '#lib/desk/notes.js';
 
 	let { compute }: { compute: Binding } = $props();
-	const doc = machine(() => compute.open.notes.open([], NOTE_LIMITS));
-	const lines = $derived(doc.view((m) => m.view.notes.window(0n, NOTE_WINDOW, NOTE_LIMITS)));
+	const doc = machine(() => compute.open.modules.notes.entries.open([], NOTE_LIMITS));
+	const lines = $derived(doc.view((m) => m.view.modules.notes.entries.window(0n, NOTE_WINDOW, NOTE_LIMITS)));
 	const shown = $derived(lines?.tag === 'Returned' ? lines.value : []);
 	const broken = $derived(doc.current.tag === 'Unopened' || doc.current.tag === 'Retired');
 	let draft = $state('');
@@ -22,7 +22,7 @@
 		const text = draft.trim();
 		if (!text) return;
 		const at = BigInt(shown.length);
-		const done = doc.step((m) => m.step.notes.apply({ tag: 'Insert', values: [at, text] }, NOTE_LIMITS));
+		const done = doc.step((m) => m.step.modules.notes.entries.apply({ tag: 'Insert', values: [at, text] }, NOTE_LIMITS));
 		if (done.tag === 'Returned' && done.value.tag === 'Ok') draft = '';
 	}
 </script>
@@ -41,7 +41,7 @@
 							variant="ghost"
 							class="size-6 opacity-60 group-hover:opacity-100"
 							aria-label={`Remove note ${index + 1}`}
-							onclick={() => doc.step((m) => m.step.notes.apply({ tag: 'Remove', value: BigInt(index) }, NOTE_LIMITS))}
+							onclick={() => doc.step((m) => m.step.modules.notes.entries.apply({ tag: 'Remove', value: BigInt(index) }, NOTE_LIMITS))}
 						>
 							<X class="size-3.5" />
 						</Button>

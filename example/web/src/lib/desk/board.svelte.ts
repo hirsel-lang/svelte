@@ -75,20 +75,20 @@ export class Board {
 		readonly role: Role
 	) {
 		const api = place.api;
-		this.board = live(place, () => api.subscribeDecoded.incidents.board(undefined));
+		this.board = live(place, () => api.subscribeDecoded.modules.incidents.entries.board(undefined));
 		this.feed = eventFeed<Activity>(
 			place,
-			() => api.subscribeDecoded.activity.stream({ tag: role === 'Admin' ? 'All' : 'Public' }),
+			() => api.subscribeDecoded.modules.activity.entries.stream({ tag: role === 'Admin' ? 'All' : 'Public' }),
 			60
 		);
 		this.room = presence<PresenceState, Nudge>(place, (handlers) =>
-			api.room.desk.presence(undefined, handlers)
+			api.room.modules.desk.entries.presence(undefined, handlers)
 		);
-		this.create = action(api.call.incidents.create);
-		this.edit = action(api.call.incidents.edit);
-		this.triage = action(api.call.incidents.triage);
-		this.remove = action(api.call.incidents.remove);
-		this.seed = action(api.call.incidents.seed);
+		this.create = action(api.call.modules.incidents.entries.create);
+		this.edit = action(api.call.modules.incidents.entries.edit);
+		this.triage = action(api.call.modules.incidents.entries.triage);
+		this.remove = action(api.call.modules.incidents.entries.remove);
+		this.seed = action(api.call.modules.incidents.entries.seed);
 	}
 
 	find(id: bigint): Incident | undefined {

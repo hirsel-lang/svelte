@@ -68,6 +68,7 @@ describe('outbox', () => {
 		const [a, b, c] = ['a', 'b', 'c'].map((note) => place.api.add(note));
 		flushSync();
 		expect(seen.pending).toEqual(['a', 'b', 'c']);
+		expect(box.pending.map((intent) => intent.entry)).toEqual(['notes/add', 'notes/add', 'notes/add']);
 		place.api.settle(a!, { tag: 'LocalRefusal', value: 'Deadline' });
 		place.api.settle(b!, { tag: 'LocallyUnknown' });
 		flushSync();

@@ -99,14 +99,14 @@ generates for your Place:
 ```ts
 const place = await openPlace({ open: (hooks) => Client.open({ ...hooks, ...generated }), bind });
 const board = live((changed, ended) =>
-  place.api.subscribeDecoded.incidents.board(undefined, () => changed(), ended));
-const feed = eventFeed((h) => place.api.subscribeDecoded.activity.stream({ tag: 'All' }, h), 60);
-const room = presence((h) => place.api.room.desk.presence(undefined, h));
-const triage = action(place.api.call.incidents.triage);
+  place.api.subscribeDecoded.modules.incidents.entries.board(undefined, () => changed(), ended));
+const feed = eventFeed((h) => place.api.subscribeDecoded.modules.activity.entries.stream({ tag: 'All' }, h), 60);
+const room = presence((h) => place.api.room.modules.desk.entries.presence(undefined, h));
+const triage = action(place.api.call.modules.incidents.entries.triage);
 
-const doc = machine(() => compute.open.notes.open([], limits));
-const lines = $derived(doc.view((m) => m.view.notes.window(0n, 50n, limits)));
-doc.step((m) => m.step.notes.apply({ tag: 'Remove', value: 0n }, limits));
+const doc = machine(() => compute.open.modules.notes.entries.open([], limits));
+const lines = $derived(doc.view((m) => m.view.modules.notes.entries.window(0n, 50n, limits)));
+doc.step((m) => m.step.modules.notes.entries.apply({ tag: 'Remove', value: 0n }, limits));
 ```
 
 Each one is reactive, typed from the generated SDK, and closes its subscription when the
