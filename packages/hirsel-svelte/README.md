@@ -20,15 +20,14 @@ hirsel sdk ts . --output src/lib/sdk     # in your Hirsel package
 
 ```ts
 import { openPlace } from '@hirsel/svelte';
-import { Client } from '$lib/sdk/client.js';
-import { BrowserStorage } from '$lib/sdk/durable-browser.js';
+import { Client } from '$lib/client/live.js';
+import { BrowserStorage } from '$lib/client/durable-browser.js';
 import { bind, identity, kind, stub, want } from '$lib/sdk/entries.js';
-import { Frame } from '$lib/sdk/frame.js';
-import { signals } from '$lib/sdk/signals.js';
+import { signals } from '$lib/client/signals.js';
 
 const place = await openPlace({
   open: (hooks) =>
-    Client.open({ ...hooks, frame: Frame, wants: want, kinds: kind, stubs: stub, identity,
+    Client.open({ ...hooks, wants: want, kinds: kind, stubs: stub, identity,
       storage: new BrowserStorage(hooks.database), credential: async () => token }),
   bind,
   signals: (client, api) => signals(client, { previews })

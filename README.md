@@ -97,11 +97,14 @@ events. This is enforced in the Place, not hidden in the UI.
 generates for your Place:
 
 ```ts
-const place = await openPlace({ open: (hooks) => Client.open({ ...hooks, ...generated }), bind });
-const board = live((changed, ended) =>
-  place.api.subscribeDecoded.modules.incidents.entries.board(undefined, () => changed(), ended));
-const feed = eventFeed((h) => place.api.subscribeDecoded.modules.activity.entries.stream({ tag: 'All' }, h), 60);
-const room = presence((h) => place.api.room.modules.desk.entries.presence(undefined, h));
+const place = await openPlace({
+  open: (hooks) => Client.open({ ...hooks, ...generated }),
+  bind,
+  signals: (client) => signals(client)
+});
+const board = live(place, () => place.api.subscribeDecoded.modules.incidents.entries.board(undefined));
+const feed = eventFeed(place, () => place.api.subscribeDecoded.modules.activity.entries.stream({ tag: 'All' }), 60);
+const room = presence(place, (h) => place.api.room.modules.desk.entries.presence(undefined, h));
 const triage = action(place.api.call.modules.incidents.entries.triage);
 
 const doc = machine(() => compute.open.modules.notes.entries.open([], limits));
