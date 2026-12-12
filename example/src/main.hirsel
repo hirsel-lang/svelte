@@ -156,7 +156,7 @@ fn serving_args(a: Args) -> Result[Serving, Exit] {
     // The page the Place serves itself, by either loopback name.
     for host in ["http://127.0.0.1:", "http://localhost:"] {
         let mut origin = string.from(host)
-        string.push_u64(mut origin, (int.widen(address.port) : u64))
+        string.push(mut origin, "\(address.port)")
         list.push(mut origins, take origin)
     }
     Ok(Serving(address: address, origins: take origins))
