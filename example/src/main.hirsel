@@ -80,11 +80,11 @@ fn mint(seed: auth.Grant, _tables: model.Tables, _input: ()) -> Result[auth.Gran
 
 fn grants(
     take key: Secret,
-    verifier: jwtbind.MacVerifier,
+    verifier: runner.jwtbind.MacVerifier,
     clock: Clock,
     random: Random,
 ) -> runner.Grants[auth.Grant, model.Tables, auth.Grant] {
-    let verify: auth.Grant = Verify(jwtbind.mac_grant(verifier))
+    let verify: auth.Grant = Verify(runner.jwtbind.mac_grant(verifier))
     let issue: auth.Grant = Issue(auth.Issuer(key: take key, clock: clock, random: random))
     let for_bind = runner.Mint(
         seed: take verify,
@@ -292,7 +292,11 @@ fn serving(
     let random = p.random
     let mut config = runner.place_config(
         take p,
-        Some(runner.wire(code.describe(auth.bind), jwtbind.BIND_BYTES, jwtbind.BIND_STEPS)),
+        Some(runner.wire(
+            code.describe(auth.bind),
+            runner.jwtbind.BIND_BYTES,
+            runner.jwtbind.BIND_STEPS,
+        )),
         Some(grants(take key, verifier, clock, random)),
         None,
     )
