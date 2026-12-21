@@ -79,7 +79,7 @@ fn mint(seed: auth.Grant, _tables: model.Tables, _input: ()) -> Result[auth.Gran
 }
 
 fn grants(
-    take key: Secret,
+    take key: Secret[Bytes],
     verifier: jwtbind.MacVerifier,
     clock: Clock,
     random: Random,
@@ -249,7 +249,6 @@ fn setup(
     let mut session = runner.wire_defaults(65536u64, std.http_origin.native_origin())
     session.n_granted = 1048576u64
     runner.PlaceSetup(
-        startup: None,
         backing: runner.disk_backing(data),
         sizes: store.default_settings(),
         selection: take selection,

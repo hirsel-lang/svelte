@@ -12,7 +12,7 @@ packages/hirsel-svelte/     @hirsel/svelte: runes for a Place (connection, live 
   src/                      the adapter; no runtime dependencies besides the svelte peer
   tests/                    vitest, against the adapter's own contracts
 example/                    SignalDesk
-  hirsel.hcfg               the Hirsel package: sources, grants, tests
+  hirsel.hdata               the Hirsel package: sources, grants, tests
   src/                      the Place, split by responsibility
     main.hirsel             registration, grants, listener, Place config
     model.hirsel            tables, field validation and typed refusals
@@ -32,7 +32,7 @@ example/                    SignalDesk
   e2e/                      Playwright, two browsers against the running Place
   .data/                    the Place's Store (contents ignored)
 notes/                      the incident notes compute machine (Wasm32, runs in the tab)
-  hirsel.hcfg               compute_exports and compute_state: Some("notes.Notes")
+  hirsel.hdata               compute_exports and compute_state: Some("notes.Notes")
   src/notes.hirsel          open, apply (Insert, Replace, Remove), window, count
 .github/workflows/ci.yml    check, test, audit, build, then E2E against a real Place
 ```

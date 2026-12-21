@@ -144,7 +144,7 @@ room.send(message, to);
 
 ## Compute machines: `machine`
 
-A Wasm32 compute artifact that names a state type (`compute_state` in `hirsel.hcfg`) opens
+A Wasm32 compute artifact that names a state type (`compute_state` in `hirsel.hdata`) opens
 **machines**: one instance holding one state between calls. `hirsel sdk ts . --target
 wasm32-unknown-unknown --output src/lib/compute` generates the typed binding.
 
