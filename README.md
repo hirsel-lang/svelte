@@ -120,7 +120,7 @@ re-reads on.
 ## Tests
 
 ```sh
-cd example && hirsel check . && hirsel test && hirsel audit   # the Place
+cd example && hirsel check . && hirsel test . --all && hirsel audit   # the Place
 npm test                                                     # adapter unit tests
 npm run check                                                # tsc + svelte-check
 npm run e2e                                                  # Playwright; needs a running Place on :7900
