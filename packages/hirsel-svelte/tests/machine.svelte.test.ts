@@ -127,6 +127,29 @@ describe('compute machines', () => {
 		vi.useRealTimers();
 	});
 
+	it('drop every reader\'s view when one reader\'s view retires the machine', async () => {
+		const { open } = opener();
+		const doc = machine(open);
+		let overrun = $state(false);
+		let shown: string[] | undefined;
+		let tag = '';
+		const stop = $effect.root(() => {
+			$effect(() => void (shown = doc.view((m) => m.view.notes.window(0, 1).value)));
+			$effect(() => void (tag = doc.current.tag));
+			$effect(() => {
+				if (overrun) doc.view((m) => m.step.notes.stop('HostMemory'));
+			});
+		});
+		flushSync();
+		expect([shown, tag]).toEqual([['first'], 'Open']);
+		overrun = true;
+		flushSync();
+		await Promise.resolve();
+		flushSync();
+		expect([shown, tag]).toEqual([undefined, 'Retired']);
+		stop();
+	});
+
 	it('surface Stopped outcomes (HostMemory and Null) on open and step', () => {
 		for (const reason of ['HostMemory', 'Null'] as const) {
 			const unopened = machine<ReturnType<typeof lines>>(() => ({ tag: 'Stopped' as const, reason }));

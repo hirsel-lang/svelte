@@ -128,8 +128,9 @@ const feed = eventFeed(place, () => place.api.subscribeDecoded.modules.activity.
 feed.entries; // newest first: { kind: 'event', key, version, order, payload } | { kind: 'gap', key, after }
 ```
 
-Hirsel event feeds deliver live and never replay. After a reconnect the feed inserts one gap
-entry, so the list never claims to be complete when it is not. `keep` bounds the list.
+Hirsel event feeds deliver live and never replay. After a reconnect, or when a reader returns to a
+feed that had closed, the feed inserts one gap entry, so the list never claims to be complete when
+it is not. `keep` bounds the list.
 
 ## Presence: `presence`
 

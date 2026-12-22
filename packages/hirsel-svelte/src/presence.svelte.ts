@@ -20,10 +20,10 @@ export class Presence<S, M> {
 		onMessage?: (from: number, message: M, direct: boolean) => void
 	) {
 		this.#subscribe = createSubscriber((update) => {
-			this.#ended = undefined;
+			this.#ended = place.sessionEnd;
 			const room = open({
 				onPeers: (peers) => {
-					this.#peers = peers;
+					this.#peers = new Map(peers); // The client changes its own map in place.
 					update();
 				},
 				onSeat: (self) => {

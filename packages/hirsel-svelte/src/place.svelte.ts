@@ -74,6 +74,7 @@ export class Place<C extends ClientLike, Api> {
 	#stops: (() => void)[] = [];
 	readonly #routes = new Map<number, Set<Route>>();
 	#closed = false;
+	#sessionEnd: SubscriptionEnd | undefined;
 
 	/** @internal Use `openPlace`. */
 	constructor() {}
@@ -84,6 +85,11 @@ export class Place<C extends ClientLike, Api> {
 
 	get closed(): boolean {
 		return this.#closed;
+	}
+
+	/** Why the whole session ended, if it did: no subscription opened since can receive anything. */
+	get sessionEnd(): SubscriptionEnd | undefined {
+		return this.#sessionEnd;
 	}
 
 	get client(): C {
@@ -127,6 +133,7 @@ export class Place<C extends ClientLike, Api> {
 			case 'Ended': {
 				const reason = typeof unit.reason === 'string' ? { tag: unit.reason } : unit.reason;
 				// An end without a handle ends the whole session, so every subscription with it.
+				if (unit.handle === undefined) this.#sessionEnd = reason;
 				const ids = unit.handle === undefined ? [...this.#routes.keys()] : [unit.handle];
 				for (const id of ids) each(id, (route) => route.ended(reason));
 				break;

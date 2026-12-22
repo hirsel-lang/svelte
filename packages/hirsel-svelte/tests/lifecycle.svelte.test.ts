@@ -1,5 +1,6 @@
 import { flushSync } from 'svelte';
 import { describe, expect, it } from 'vitest';
+import { eventFeed } from '../src/events.svelte.js';
 import { live } from '../src/live.svelte.js';
 import { openPlace } from '../src/place.svelte.js';
 import { presence } from '../src/presence.svelte.js';
@@ -88,10 +89,12 @@ describe('presence', () => {
 			return handle;
 		});
 		room.set('viewing:7');
-		let count = -1;
+		let names: number[] = [];
 		const stop = $effect.root(() => {
+			const peers = $derived(room.peers);
+			const peerIds = $derived([...peers.keys()]);
 			$effect(() => {
-				count = room.peers.size;
+				names = peerIds;
 			});
 		});
 		flushSync();
@@ -99,10 +102,62 @@ describe('presence', () => {
 		const peers = new Map<number, RoomPeer<string>>([[1, { caller: { issuer: 2, subject: new Uint8Array() }, state: 'viewing:7' }]]);
 		handlers.onPeers?.(peers, undefined);
 		flushSync();
-		expect(count).toBe(1);
+		expect(names).toEqual([1]);
+		// The SDK keeps one roster and changes it in place.
+		peers.set(4, { caller: { issuer: 3, subject: new Uint8Array() }, state: undefined });
+		peers.delete(1);
+		handlers.onPeers?.(peers, undefined);
+		flushSync();
+		expect(names).toEqual([4]);
 		stop();
 		await Promise.resolve();
 		flushSync();
 		expect(left).toBe(1);
+	});
+});
+
+describe('publications', () => {
+	const event = (version: bigint, payload: string) => ({
+		tag: 'Batch' as const,
+		events: [{ handle: 3, occurrence: { version, order: 0, payload } }],
+		fates: []
+	});
+	const read = (feed: { entries: readonly { kind: string; payload?: unknown }[] }, show: (seen: unknown[]) => void) =>
+		$effect.root(() => {
+			$effect(() => show(feed.entries.map((entry) => (entry.kind === 'gap' ? 'gap' : entry.payload))));
+		});
+
+	it('mark a gap when a reader returns to a feed that closed', async () => {
+		const place = await placeFor();
+		const feed = eventFeed<string>(place, () => ({ id: 3, unsubscribe: () => {}, current: () => true }));
+		let seen: unknown[] = [];
+		const first = read(feed, (entries) => (seen = entries));
+		flushSync();
+		place.api.emit(event(4n, 'read'));
+		flushSync();
+		first();
+		await Promise.resolve();
+		flushSync();
+		place.api.emit(event(5n, 'missed'));
+		const second = read(feed, (entries) => (seen = entries));
+		flushSync();
+		place.api.emit(event(6n, 'back'));
+		flushSync();
+		expect(seen).toEqual(['back', 'gap', 'read']);
+		second();
+	});
+
+	it('tell a reader that arrives after the session ended why nothing will come', async () => {
+		const place = await placeFor();
+		place.api.emit({ tag: 'Ended', reason: 'StorageUnavailable', fates: [] });
+		const board = live(place, fakeSub().open);
+		const feed = eventFeed(place, () => ({ id: 3, unsubscribe: () => {}, current: () => false }));
+		let ended: unknown[] = [];
+		const stop = $effect.root(() => {
+			$effect(() => void (ended = [board.ended?.tag, feed.ended?.tag]));
+		});
+		flushSync();
+		expect(ended).toEqual(['StorageUnavailable', 'StorageUnavailable']);
+		stop();
 	});
 });

@@ -76,6 +76,7 @@ function intentId(bytes: Uint8Array): bigint {
 export function readOutbox(client: Pick<OutboxClient, 'pending' | 'decodeIntent'>): OutboxSnapshot {
 	const pending: PendingIntent[] = [], failed: FailedIntent[] = [], unknown: OutboxIntent[] = [];
 	for (const stored of client.pending('arguments')) {
+		if (stored.queue.length === 0) continue; // `pending()` also lists calls that are never stored.
 		let decoded: { key: string; args: unknown } | undefined;
 		try {
 			decoded = client.decodeIntent(stored);

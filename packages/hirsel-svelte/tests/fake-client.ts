@@ -47,6 +47,10 @@ export function offlineClient(db: Database) {
 			publications.add(listener);
 			return () => publications.delete(listener);
 		},
+		/** Delivers a publication as the client's `observe` does. */
+		emit(unit: PublicationLike) {
+			for (const listen of [...publications]) listen(unit);
+		},
 		observeIntents: (listener: () => void) => {
 			intentListeners.add(listener);
 			return () => intentListeners.delete(listener);

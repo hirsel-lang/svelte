@@ -81,6 +81,20 @@ describe('outbox', () => {
 	});
 });
 
+it('omits calls the client holds only in memory from the outbox', async () => {
+	const place = await open(new Map(), 'http://desk.test/hirsel');
+	place.api.add('never stored', '');
+	place.api.add('durable');
+	const box = outbox(place);
+	let pending: unknown[] = [];
+	const stop = $effect.root(() => {
+		$effect(() => void (pending = box.pending.map((intent) => intent.args)));
+	});
+	flushSync();
+	expect(pending).toEqual(['durable']);
+	stop();
+});
+
 describe('two Places on one page', () => {
 	it('keeps each Place to its own provider, outbox and storage', async () => {
 		const origin: Origin = new Map();

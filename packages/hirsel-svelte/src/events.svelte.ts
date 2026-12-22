@@ -5,7 +5,8 @@ import type { Occurrence, SubscriptionEnd, SubscriptionLike } from './types.js';
 
 /**
  * A Place event feed as a newest-first list. Feeds deliver live and never replay, so a
- * reconnect inserts a gap entry rather than pretending the list is complete.
+ * reconnect, or a reader that comes back after the feed closed, inserts a gap entry rather than
+ * pretending the list is complete.
  */
 export class EventFeed<P> {
 	#subscribe: () => void;
@@ -19,7 +20,9 @@ export class EventFeed<P> {
 		private readonly keep = 100
 	) {
 		this.#subscribe = createSubscriber((update) => {
-			this.#ended = undefined;
+			this.#ended = place.sessionEnd;
+			const top = this.#entries[0];
+			if (top?.kind === 'event') this.#entries = foldGap(this.#entries, { after: top.version }, this.keep);
 			const sub = open();
 			const stop = place.route(sub.id, {
 				event: (event) => {

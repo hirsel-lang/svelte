@@ -92,7 +92,13 @@ export class ComputeMachine<M extends MachineLike, E = never> {
 	 */
 	view<T>(read: (machine: M) => T): T | undefined {
 		const state = this.current;
-		return state.tag === 'Open' ? read(state.machine) : undefined;
+		if (state.tag !== 'Open') return undefined;
+		try {
+			return read(state.machine);
+		} finally {
+			// State cannot change during a derived read, so the other readers hear of the retire just after.
+			if (state.machine.retired) queueMicrotask(() => (this.#version += 1));
+		}
 	}
 
 	/** Runs one step on the open machine and bumps the version when it returns. Throws unless Open. */

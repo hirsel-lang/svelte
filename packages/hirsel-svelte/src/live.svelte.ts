@@ -15,7 +15,7 @@ export class Live<S extends SubscriptionLike> {
 
 	constructor(place: Place<ClientLike, unknown>, open: () => S) {
 		this.#subscribe = createSubscriber((update) => {
-			this.#ended = undefined;
+			this.#ended = place.sessionEnd;
 			const sub = place.view.track(open(), () => update()) as S;
 			this.#handle = sub;
 			const stop = place.route(sub.id, {
