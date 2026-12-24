@@ -123,7 +123,7 @@ re-reads on.
 cd example && hirsel check . && hirsel test . --all && hirsel audit   # the Place
 npm test                                                     # adapter unit tests
 npm run check                                                # tsc + svelte-check
-npm run e2e                                                  # Playwright; needs a running Place on :7900
+npm run e2e                                                  # Playwright; starts the Place on :7900
 ```
 
 The E2E suite drives two admins and a viewer in separate browser contexts against the real Place
